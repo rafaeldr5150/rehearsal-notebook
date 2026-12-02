@@ -142,6 +142,7 @@ body.sk-car .t-wrap{gap:10px}
 @media (max-width:600px){body.sk-car .card .cbar .pill,body.sk-car .card .cbar .stpill{font-size:15px;padding:5px 9px;letter-spacing:.02em}body.sk-car .card .t-title{font-size:17px}}
 .cv.cvb{position:relative;cursor:pointer}
 .cv-play{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;line-height:1;color:#fff;background:rgba(0,0,0,.62);backdrop-filter:blur(2px)}
+.watch-yt{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
 .tag.usr{background:rgba(245,184,60,.16);border-color:#f5b83c;color:inherit;font-size:12px;white-space:normal}
 .usr-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--ink)}
 .cv-play svg{width:62%;height:62%;fill:currentColor;display:block}
@@ -3007,7 +3008,7 @@ function renderDrawer(){
   if(!s){el.hidden=true;bg.hidden=true;el.innerHTML='';lastDrawer=null;return}
   var pid=view(),old=el.querySelector('.dbody'),top=old&&lastDrawer===s.id?old.scrollTop:0;
   el.hidden=false;bg.hidden=false;
-  el.innerHTML='<div class="dhead"><div class="t-wrap">'+coverHTML(s)+'<div class="t-txt"><div class="t-title">'+esc(s.title||'Sem título')+'</div><div class="t-artist">'+esc(s.artist||'')+'</div></div></div><div class="row-actions"><button type="button" class="btn small" data-act="star" data-id="'+s.id+'" aria-pressed="'+(!!s.next)+'">'+(s.next?'★ No próximo ensaio':'☆ Próximo ensaio')+'</button><a class="btn small primary" target="_blank" rel="noopener" href="'+spotifyUrl(s)+'">'+(s.spotify?'▶ Ouvir no Spotify':'Buscar no Spotify ↗')+'</a><button type="button" class="btn small" data-act="drawer-close">Fechar</button></div></div><div class="dbody">'+(pid?studyHTML(s,member(pid)):detailHTML(s))+'</div>';
+  el.innerHTML='<div class="dhead"><div class="t-wrap">'+coverHTML(s)+'<div class="t-txt"><div class="t-title">'+esc(s.title||'Sem título')+'</div><div class="t-artist">'+esc(s.artist||'')+'</div></div></div><div class="row-actions"><button type="button" class="btn small" data-act="star" data-id="'+s.id+'" aria-pressed="'+(!!s.next)+'">'+(s.next?'★ No próximo ensaio':'☆ Próximo ensaio')+'</button>'+(ytVideoOf(s)?'<button type="button" class="btn small primary" data-act="yt-watch" data-id="'+s.id+'">▶ Ver vídeo</button>':'<a class="btn small" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent((s.title||'')+' '+(s.artist||''))+'">Buscar no YouTube ↗</a>')+'<a class="btn small primary" target="_blank" rel="noopener" href="'+spotifyUrl(s)+'">'+(s.spotify?'▶ Ouvir no Spotify':'Buscar no Spotify ↗')+'</a><button type="button" class="btn small" data-act="drawer-close">Fechar</button></div></div><div class="dbody">'+(pid?studyHTML(s,member(pid)):detailHTML(s))+'</div>';
   el.querySelector('.dbody').scrollTop=top;lastDrawer=s.id;
 }
 function detailHTML(s){
@@ -3028,7 +3029,7 @@ function detailHTML(s){
       '<label class="f">Afinação<input type="text" value="'+esc(s.tuning||'')+'" placeholder="Meio tom abaixo" data-f="tuning" data-id="'+id+'" data-fk="'+id+'tuning"></label>'+
       '<label class="f">Capotraste<input type="text" value="'+esc(s.capo||'')+'" placeholder="2ª casa" data-f="capo" data-id="'+id+'" data-fk="'+id+'capo"></label>'+
       '<label class="f">Espera antes de rolar (segundos)<input class="mono" type="text" inputmode="numeric" value="'+(s.wait||'')+'" placeholder="0" data-f="wait" data-id="'+id+'" data-fk="'+id+'wait"></label>'+
-      '<label class="f">Link do vídeo do YouTube (para tocar junto com o clique)<input type="text" value="'+esc(s.yt||'')+'" placeholder="https://www.youtube.com/watch?v=…" data-f="yt" data-id="'+id+'" data-fk="'+id+'yt"></label>'+
+      '<label class="f">Link do vídeo do YouTube<input type="text" value="'+esc(s.yt||'')+'" placeholder="https://www.youtube.com/watch?v=…" data-f="yt" data-id="'+id+'" data-fk="'+id+'yt"></label>'+
       '<label class="f">Link de referência (cifra, vídeo)<input type="text" value="'+esc(s.link||'')+'" placeholder="https://" data-f="link" data-id="'+id+'" data-fk="'+id+'link"></label>'+
       '<label class="f">Pasta ou link das faixas separadas<input type="text" value="'+esc(s.moises||'')+'" placeholder="https://" data-f="moises" data-id="'+id+'" data-fk="'+id+'moises"></label>'+
     '</div>'+
@@ -4482,7 +4483,7 @@ function renderWatch(){
   var el=$('#watch');if(!el)return;
   if(!ui.watch){el.hidden=true;el.innerHTML='';el._h='';return}
   el.hidden=false;
-  var wh='<div class="watch-box" role="dialog" aria-label="Vídeo"><div class="watch-top"><b>'+esc(ui.watch.name)+'</b><button type="button" class="btn small" data-act="watch-close">Fechar</button></div>'+(ui.watch.img?'<img class="watch-img" alt="" src="'+esc(ui.watch.url)+'">':'<video controls autoplay playsinline src="'+esc(ui.watch.url)+'"></video><p class="hint">Se o vídeo não tocar neste aparelho, abra pelo Drive.</p>')+'</div>';
+  var wh='<div class="watch-box" role="dialog" aria-label="Vídeo"><div class="watch-top"><b>'+esc(ui.watch.name)+'</b><button type="button" class="btn small" data-act="watch-close">Fechar</button></div>'+(ui.watch.yt?'<iframe class="watch-yt" src="https://www.youtube-nocookie.com/embed/'+esc(ui.watch.yt)+'?playsinline=1&rel=0" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><p class="hint"><a href="https://www.youtube.com/watch?v='+esc(ui.watch.yt)+'" target="_blank" rel="noopener">Abrir no YouTube ↗</a></p>':ui.watch.img?'<img class="watch-img" alt="" src="'+esc(ui.watch.url)+'">':'<video controls autoplay playsinline src="'+esc(ui.watch.url)+'"></video><p class="hint">Se o vídeo não tocar neste aparelho, abra pelo Drive.</p>')+'</div>';
   if(el._h!==wh){el._h=wh;el.innerHTML=wh}
 }
 function ensureVidList(){
@@ -4907,6 +4908,7 @@ document.addEventListener('click',function(e){
   if(act==='vid-all'){ui.vidAll=true;render();return}
   if(act==='vid-watch'){var wf=t.dataset.fid,wn=t.dataset.name,wi=!!t.dataset.img;if(ui.watchLoad)return;ui.watchLoad=wf;render();
     window.CE_DRIVE.streamUrl(wf).then(function(u){ui.watch={url:u,name:wn,img:wi};renderWatch()}).catch(function(){toast('Não foi possível abrir o vídeo. Tente pelo Drive.')}).then(function(){ui.watchLoad='';render()});return}
+  if(act==='yt-watch'){var ws=get(id),wy=ws&&ytVideoOf(ws);if(wy){if(ui.prevId||ui.prevLoad)stopPreview();ui.watch={yt:wy,name:ws.title||'Vídeo'};renderWatch()}return}
   if(act==='watch-close'){ui.watch=null;renderWatch();return}
   if(act==='vid-del'){var vf=t.dataset.fid;if(ui.armDel!==vf){ui.armDel=vf;render();return}
     ui.armDel='';window.CE_DRIVE.remove(vf).then(function(r){if(r&&r.ok){toast('Vídeo apagado. Ele foi para a lixeira do Drive.');ui.vidFiles=undefined}else toast('Não foi possível apagar agora.');render()}).catch(function(){toast('Não foi possível apagar agora.');render()});return}
