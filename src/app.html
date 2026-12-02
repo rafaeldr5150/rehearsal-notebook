@@ -4374,8 +4374,18 @@ function recBlock(s){
   else if(!d.connected)body='<p class="hint">Conecte o Google Drive da banda para guardar as gravações.</p><div class="row-actions"><button type="button" class="btn small primary" data-act="drive-go">Conectar o Drive</button></div>';
   else body='<div class="row-actions"><button type="button" class="btn primary" data-act="rec-start" data-id="'+id+'">● Gravar</button>'+(d.videos&&!d.expired?'<button type="button" class="btn primary" data-act="song-video" data-id="'+id+'">🎥 Gravar vídeo</button>':'')+'</div><p class="hint">Salva em setlist/'+esc(s.title||'Sem título')+'/ no Drive da banda.</p>'+(ui.recDone&&ui.recDone[id]?'<p class="hint">Última enviada: '+esc(ui.recDone[id])+'</p>':'');
   if(d.connected){ensureRecList(id);body+=recListHTML(s,'audio')}
+  if(d.connected&&d.videos&&!d.expired&&window.CE_DRIVE&&CE_DRIVE.listVideos){ensureVidList();body+=vidListHTML(s)}
   if(ui.recPending>0&&!(rec&&rec.songId===id))body+='<p class="hint">'+ui.recPending+(ui.recPending===1?' gravação aguardando envio.':' gravações aguardando envio.')+'</p><div class="row-actions"><button type="button" class="btn small" data-act="rec-flush">Enviar agora</button></div>';
   return '<div class="block rec"><h3>Gravar</h3>'+body+'</div>'+filesBlock(s);
+}
+function vidListHTML(s){
+  if(!Array.isArray(ui.vidFiles))return '';
+  var pre=String(s.title||'').replace(/[\/\\<>:"|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,100)+' - vídeo ';
+  var l=ui.vidFiles.filter(function(f){return /^video\//.test(f.mimeType||'')&&((f.appProperties&&f.appProperties.song===s.id)||(s.title&&String(f.name||'').indexOf(pre)===0))});
+  if(!l.length)return '';
+  return '<div class="mt-lbl" style="margin-top:10px">Vídeos</div><ul class="rec-list">'+l.map(function(f){
+    var when=f.createdTime?new Date(f.createdTime).toLocaleString(window.CE_LOCALE||'pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+    return '<li><div class="rec-meta"><b>'+esc(f.name)+'</b><small>'+(f.appProperties&&f.appProperties.by?'Gravado por '+esc(f.appProperties.by)+' · ':'')+esc(when)+(f.size?' · '+fileSize(f.size):'')+'</small></div><div class="row-actions"><button type="button" class="btn small primary" data-act="vid-watch" data-fid="'+f.id+'" data-name="'+esc(f.name)+'">'+(ui.watchLoad===f.id?'Carregando…':'Assistir')+'</button>'+(f.webViewLink?'<a class="btn small" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">Drive ↗</a>':'')+'</div></li>'}).join('')+'</ul>';
 }
 function filesBlock(s){
   var d=ui.drive,id=s.id;
@@ -4386,7 +4396,7 @@ function filesBlock(s){
   return '<div class="block rec"><h3>Arquivos</h3>'+body+recListHTML(s,'file')+'</div>';
 }
 var videoInp=document.createElement('input');videoInp.type='file';videoInp.accept='video/*';videoInp.multiple=true;videoInp.hidden=true;document.body.appendChild(videoInp);
-function vidUploadFiles(files,songTitle){
+function vidUploadFiles(files,songTitle,songId){
   if(!files.length||!window.CE_DRIVE)return;
   var big=files.filter(function(f){var lim=/^image\//.test(f.type||'')?100*1048576:1024*1048576;return f.size>lim});
   if(big.length){toast((/^image\//.test(big[0].type||'')?'Foto muito grande (máximo 100 MB): ':'Vídeo muito grande (máximo 1 GB): ')+big[0].name);files=files.filter(function(f){return big.indexOf(f)<0});if(!files.length)return}
@@ -4394,7 +4404,7 @@ function vidUploadFiles(files,songTitle){
   files.reduce(function(pr,f,i){return pr.then(function(){
     ui.vup={name:f.name,i:i+1,n:files.length,p:0};render();
     var nm=f.name;if(songTitle){var ex=(String(f.name).split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';nm=String(songTitle).replace(/[\/\\<>:"|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,100)+' - vídeo '+dateStamp()+(files.length>1?' ('+(i+1)+')':'')+'.'+ex}
-    return window.CE_DRIVE.upload(f,{kind:'video',songId:'',title:'',name:nm,mime:f.type||guessMime(f.name),noQueue:true},function(pg){ui.vup.p=pg;var e=document.querySelector('.vup-prog');if(e)e.textContent=Math.round(pg*100)+'%'}).then(function(){ok++});
+    return window.CE_DRIVE.upload(f,{kind:'video',songId:'',title:'',name:nm,mime:f.type||guessMime(f.name),noQueue:true,by:recorderName(),ref:songId||''},function(pg){ui.vup.p=pg;var e=document.querySelector('.vup-prog');if(e)e.textContent=Math.round(pg*100)+'%'}).then(function(){ok++});
   })},Promise.resolve()).catch(function(e){msg=e&&e.code==='videos_missing'?'A pasta de fotos e vídeos não existe mais. Defina de novo em Configurações.':(e&&/invalid_grant/.test(String(e.code||'')))?(ui.drive&&(ui.drive.expired=true),'A conexão com o Google Drive expirou. Reconecte em Configurações.'):'Não foi possível enviar. Confira a internet e tente de novo.'}).then(function(){
     ui.vup=null;ui.vidFiles=undefined;presDirty();toast(msg||(ok+(ok===1?' arquivo enviado para o Drive.':' arquivos enviados para o Drive.')));render();
   });
@@ -4406,7 +4416,7 @@ function mkMediaInp(accept,capture,multi){
   return i;
 }
 var photoInp=mkMediaInp('image/*',true,false),camVidInp=mkMediaInp('video/*',true,false),galInp=mkMediaInp('image/*,video/*',false,true);
-camVidInp.onchange=function(){var f=Array.prototype.slice.call(camVidInp.files||[]);camVidInp.value='';var t=ui.vidSong?(get(ui.vidSong)||{}).title:'';ui.vidSong='';vidUploadFiles(f,t)};
+camVidInp.onchange=function(){var f=Array.prototype.slice.call(camVidInp.files||[]);camVidInp.value='';var sv=ui.vidSong,t=sv?(get(sv)||{}).title:'';ui.vidSong='';vidUploadFiles(f,t,sv)};
 function renderMediaPick(){
   var el=document.getElementById('mediapick');
   if(!el){el=document.createElement('div');el.id='mediapick';el.hidden=true;document.body.appendChild(el)}

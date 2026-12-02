@@ -19,6 +19,7 @@ var I=lang==='en'?1:2;
 
 /* [português, inglês, espanhol] */
 var D=[
+['Assistir','Watch','Ver'],
 ['Link do vídeo do YouTube','YouTube video link','Enlace del vídeo de YouTube'],
 ['▶ Ver vídeo','▶ Watch video','▶ Ver vídeo'],
 ['Abrir no YouTube ↗','Open on YouTube ↗','Abrir en YouTube ↗'],

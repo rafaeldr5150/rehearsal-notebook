@@ -253,7 +253,7 @@ Deno.serve(async (req) => {
       const init = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink", {
         method: "POST",
         headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": mime, Origin: b.origin },
-        body: JSON.stringify({ name: clean(b.name), parents: [sf], mimeType: mime, ...(b.by ? { appProperties: { by: clean(String(b.by)).slice(0, 60) } } : {}) }),
+        body: JSON.stringify({ name: clean(b.name), parents: [sf], mimeType: mime, ...((b.by || b.ref) ? { appProperties: { ...(b.by ? { by: clean(String(b.by)).slice(0, 60) } : {}), ...(b.ref ? { song: String(b.ref).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) } : {}) } } : {}) }),
       });
       const loc = init.headers.get("location");
       if (!loc) return J({ ok: false, error: "init:" + init.status }, 502);
