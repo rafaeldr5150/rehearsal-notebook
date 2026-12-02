@@ -2899,7 +2899,7 @@ function renderSummary(){
 function chipsHTML(list,act,cur,counts){return list.map(function(f){var n=counts&&counts[f[0]];return '<button type="button" class="chip" data-act="'+act+'" data-v="'+f[0]+'" aria-pressed="'+(cur===f[0])+'">'+f[1]+(n!=null?' · '+n:'')+'</button>'}).join('')}
 function flatHTML(list,cardFn){return '<div class="board one"><section class="bcol active">'+list.map(function(s){return '<div class="cw">'+cardFn(s)+'</div>'}).join('')+'</section></div>'}
 function statPill(k,label){return '<span class="pill s'+k+'">'+label+'</span>'}
-function renderFilters(){var c={};songs.forEach(function(s){var v=vstate(s);if(v<0)return;c['s'+v]=(c['s'+v]||0)+1});['s0','s1','s3'].forEach(function(k){c[k]=c[k]||0});$('#filters').innerHTML=chipsHTML(FILTERS,'filter',filter,songs.length?c:null)}
+function renderFilters(){var c={};songs.forEach(function(s){var v=vstate(s);if(v<0)return;c['s'+v]=(c['s'+v]||0)+1});['s0','s1','s3'].forEach(function(k){c[k]=c[k]||0});var fe=$('#filters'),fh=chipsHTML(FILTERS.concat(mediaFilters()),'filter',filter,songs.length?c:null);if(fe._h!==fh){fe._h=fh;fe.innerHTML=fh}}
 function starHTML(s){return '<button type="button" class="star" data-act="star" data-id="'+s.id+'" aria-pressed="'+(!!s.next)+'" aria-label="Marcar para o próximo ensaio" title="Próximo ensaio">★</button>'}
 function metaTags(s){
   var t=[];var q=s.metaCheck?'~':'';if(s.bpm)t.push('<span class="tag mono" title="'+(s.metaCheck?'Valor da internet, confira de ouvido':'BPM')+'">'+q+s.bpm+' BPM</span>');if(s.key)t.push('<span class="tag" title="'+(s.metaCheck?'Valor da internet, confira de ouvido':'Tom')+'">Tom '+q+esc(s.key)+'</span>');
@@ -2920,6 +2920,9 @@ function loadPresence(){
 function presDirty(){ui.pres=undefined;ui.presTry=0}
 var ICO_MIC='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     ICO_VID='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg>';
+function hasAudio(s){return !!(ui.pres&&(ui.pres.audio[s.id]||0)>0)}
+function hasVideo(s){if(!ui.pres)return false;var t=String(s.title||'').toLowerCase()+' - ';return ui.pres.videos.some(function(n){return n.indexOf(t)===0})}
+function mediaFilters(){return window.CE_DRIVE&&ui.drive&&ui.drive.connected?[['aud','Com áudio gravado'],['vid','Com vídeo gravado']]:[]}
 function recInd(s){
   var d=ui.drive;if(!window.CE_DRIVE||!d||!d.connected||!ui.pres)return '';
   var na=ui.pres.audio[s.id]||0,t=String(s.title||'').toLowerCase()+' - ',nv=ui.pres.videos.filter(function(n){return n.indexOf(t)===0}).length;
@@ -3124,6 +3127,8 @@ function renderPerson(pid){
   var vis=mine.filter(function(s){
     if(pfilter==='next'&&!s.next)return false;
     if(/^[012]$/.test(pfilter)&&partOf(s,pid).status!==+pfilter)return false;
+    if(pfilter==='aud'&&!hasAudio(s))return false;
+    if(pfilter==='vid'&&!hasVideo(s))return false;
     return !q||((s.title||'')+' '+(s.artist||'')).toLowerCase().indexOf(q)>=0;
   });
   var pcounts={'0':0,'1':0,'2':0};mine.forEach(function(s){pcounts[partOf(s,pid).status]++});
@@ -3132,7 +3137,7 @@ function renderPerson(pid){
     :flatHTML(vis,function(s){return pcardHTML(s,pid)});
   el.innerHTML='<div class="phead"><div><div class="faint">Página pessoal</div><h2>'+(avatarHTML(m,46).indexOf('class="av"')>=0?'<span class="pav">'+avatarHTML(m,46)+'</span>':'')+esc(m.name)+' <span class="faint" style="font-weight:400">· '+esc(m.instrument)+'</span></h2><div class="row-actions" style="margin-top:8px">'+(meMember===pid?'<span class="tag" style="background:var(--red);color:#fff;border-color:var(--paper-ink)">Esta é a sua página</span><button type="button" class="btn small" data-act="photo-pick" data-id="'+pid+'">'+(m.photo?'📷 Trocar minha foto':'📷 Minha foto')+'</button>':'<button type="button" class="btn small" data-act="set-me" data-id="'+pid+'">Sou eu</button>')+'<button type="button" class="btn small" data-act="who-nav">Trocar de músico</button></div></div>'+
     '<div class="pstat"><div class="pl" style="display:flex;justify-content:space-between"><b>'+done+' de '+mine.length+' prontas</b><span class="mono faint">'+pc+'%</span></div>'+pbarHTML(pc)+'</div></div>'+
-    studyCardHTML(pid)+alertHTML(pid)+'<section class="ftools"><div class="st-label">Ferramentas</div><div class="st-row"><button type="button" class="btn" data-act="tuner-open">🎵 Afinador</button><button type="button" class="btn" data-act="mtool-open">⏱ Metrônomo</button></div></section><div class="tools"><input class="grow" type="search" id="pq" data-fk="pq" value="'+esc(pquery)+'" placeholder="Buscar por título ou artista" aria-label="Buscar música"><div class="chips">'+chipsHTML(PFILTERS,'pfilter',pfilter,pcounts)+'</div></div>'+
+    studyCardHTML(pid)+alertHTML(pid)+'<section class="ftools"><div class="st-label">Ferramentas</div><div class="st-row"><button type="button" class="btn" data-act="tuner-open">🎵 Afinador</button><button type="button" class="btn" data-act="mtool-open">⏱ Metrônomo</button></div></section><div class="tools"><input class="grow" type="search" id="pq" data-fk="pq" value="'+esc(pquery)+'" placeholder="Buscar por título ou artista" aria-label="Buscar música"><div class="chips">'+chipsHTML(PFILTERS.concat(mediaFilters()),'pfilter',pfilter,pcounts)+'</div></div>'+
     '<div id="plist" style="display:flex;flex-direction:column;gap:8px">'+body+'</div>';
 }
 
@@ -3906,6 +3911,8 @@ function renderHome(){
     if(vstate(s)===-1)return false;
     if(filter==='next'&&!s.next)return false;
     if(/^s\d$/.test(filter)&&vstate(s)!==+filter.slice(1))return false;
+    if(filter==='aud'&&!hasAudio(s))return false;
+    if(filter==='vid'&&!hasVideo(s))return false;
     return !q||((s.title||'')+' '+(s.artist||'')).toLowerCase().indexOf(q)>=0;
   });
   if(!songs.length){
@@ -4385,7 +4392,7 @@ function vidListHTML(s){
   if(!l.length)return '';
   return '<div class="mt-lbl" style="margin-top:10px">Vídeos</div><ul class="rec-list">'+l.map(function(f){
     var when=f.createdTime?new Date(f.createdTime).toLocaleString(window.CE_LOCALE||'pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-    return '<li><div class="rec-meta"><b>'+esc(f.name)+'</b><small>'+(f.appProperties&&f.appProperties.by?'Gravado por '+esc(f.appProperties.by)+' · ':'')+esc(when)+(f.size?' · '+fileSize(f.size):'')+'</small></div><div class="row-actions"><button type="button" class="btn small primary" data-act="vid-watch" data-fid="'+f.id+'" data-name="'+esc(f.name)+'">'+(ui.watchLoad===f.id?'Carregando…':'Assistir')+'</button>'+(f.webViewLink?'<a class="btn small" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">Drive ↗</a>':'')+'</div></li>'}).join('')+'</ul>';
+    return '<li><div class="rec-meta"><b>'+esc(f.name)+'</b><small>'+(f.appProperties&&f.appProperties.by?'Gravado por '+esc(f.appProperties.by)+' · ':'')+esc(when)+(f.size?' · '+fileSize(f.size):'')+'</small></div><div class="row-actions"><button type="button" class="btn small primary" data-act="vid-watch" data-fid="'+f.id+'" data-name="'+esc(f.name)+'" data-link="'+esc(f.webViewLink||'')+'">'+(ui.watchLoad===f.id?'Carregando…':'Assistir')+'</button>'+(f.webViewLink?'<a class="btn small" target="_blank" rel="noopener" href="'+esc(f.webViewLink)+'">Drive ↗</a>':'')+'</div></li>'}).join('')+'</ul>';
 }
 function filesBlock(s){
   var d=ui.drive,id=s.id;
@@ -4493,8 +4500,13 @@ function renderWatch(){
   var el=$('#watch');if(!el)return;
   if(!ui.watch){el.hidden=true;el.innerHTML='';el._h='';return}
   el.hidden=false;
-  var wh='<div class="watch-box" role="dialog" aria-label="Vídeo"><div class="watch-top"><b>'+esc(ui.watch.name)+'</b><button type="button" class="btn small" data-act="watch-close">Fechar</button></div>'+(ui.watch.yt?'<iframe class="watch-yt" src="https://www.youtube-nocookie.com/embed/'+esc(ui.watch.yt)+'?playsinline=1&rel=0" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><p class="hint"><a href="https://www.youtube.com/watch?v='+esc(ui.watch.yt)+'" target="_blank" rel="noopener">Abrir no YouTube ↗</a></p>':ui.watch.img?'<img class="watch-img" alt="" src="'+esc(ui.watch.url)+'">':'<video controls autoplay playsinline src="'+esc(ui.watch.url)+'"></video><p class="hint">Se o vídeo não tocar neste aparelho, abra pelo Drive.</p>')+'</div>';
-  if(el._h!==wh){el._h=wh;el.innerHTML=wh}
+  var wh='<div class="watch-box" role="dialog" aria-label="Vídeo"><div class="watch-top"><b>'+esc(ui.watch.name)+'</b><button type="button" class="btn small" data-act="watch-close">Fechar</button></div>'+(ui.watch.yt?'<iframe class="watch-yt" src="https://www.youtube-nocookie.com/embed/'+esc(ui.watch.yt)+'?playsinline=1&rel=0" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe><p class="hint"><a href="https://www.youtube.com/watch?v='+esc(ui.watch.yt)+'" target="_blank" rel="noopener">Abrir no YouTube ↗</a></p>':ui.watch.img?'<img class="watch-img" alt="" src="'+esc(ui.watch.url)+'">':'<video controls playsinline preload="metadata"><source src="'+esc(ui.watch.url)+'" type="video/mp4"></video>'+(ui.watch.err?'<p class="hint">Este navegador não consegue tocar este vídeo. É comum com vídeos gravados no iPhone quando vistos no computador. Abra pelo Drive, baixe o arquivo ou veja pelo Safari no iPhone.</p><div class="row-actions">'+(ui.watch.link?'<a class="btn small primary" target="_blank" rel="noopener" href="'+esc(ui.watch.link)+'">Abrir no Drive ↗</a>':'')+(ui.watch.fid?'<button type="button" class="btn small" data-act="file-get" data-fid="'+esc(ui.watch.fid)+'" data-name="'+esc(ui.watch.name)+'">'+(ui.getLoad===ui.watch.fid?'Baixando…':'Baixar')+'</button>':'')+'</div>':'<p class="hint">Se o vídeo não tocar neste aparelho, abra pelo Drive.</p>'))+'</div>';
+  if(el._h!==wh){el._h=wh;el.innerHTML=wh;
+    var wv=el.querySelector('video');
+    if(wv&&!ui.watch.err){var bad=function(){if(ui.watch&&!ui.watch.err){ui.watch.err=1;renderWatch()}};
+      wv.addEventListener('error',bad,true);var sc=wv.querySelector('source');if(sc)sc.addEventListener('error',bad);
+      var wid=ui.watch.fid;setTimeout(function(){if(ui.watch&&ui.watch.fid===wid&&wv.isConnected&&wv.readyState===0&&!wv.error&&wv.networkState!==2)bad()},9000)}
+  }
 }
 function ensureVidList(){
   if(ui.vidFiles!==undefined||ui.vidLoad)return;
@@ -4620,7 +4632,7 @@ function render(){
   $('#btn-add').hidden=!!pid||isSet||isCfg||isMus||isAg;$('#btn-import').hidden=!!pid||isSet||isCfg||isMus||isAg;var stl=$('#songtools');if(stl)stl.hidden=!!pid||isSet||isCfg||isMus||isAg;
   if(isAg)renderAgenda();else if(isMus)renderMus();else if(pid)renderPerson(pid);else if(isSet)renderSetlist();else if(isCfg){renderConfig();if(!ui.pushAsked){ui.pushAsked=true;refreshPush()}}else renderHome();
   coverTick();
-  renderDrawer();histSync();renderMusVideo();renderBandDel();renderWho();renderCePick();renderStPick();renderInstall();renderWatch();if(ui.mediaPick)renderMediaPick();if(ui.ytOpen)ytPanel();if(ui.pm&&!stage)ui.pm=null;renderPauseMenu();if(ui.spOpen)spPanel();
+  renderFilters();renderDrawer();histSync();renderMusVideo();renderBandDel();renderWho();renderCePick();renderStPick();renderInstall();renderWatch();if(ui.mediaPick)renderMediaPick();if(ui.ytOpen)ytPanel();if(ui.pm&&!stage)ui.pm=null;renderPauseMenu();if(ui.spOpen)spPanel();
   if(ui.setupPending&&!whoOpen&&ui.tour==null){ui.setupPending=false;ui.setup=true;ui.setupSt=null;renderSetup();loadSetup()}
   if(!ui.driveAsked&&band&&window.CE_DRIVE){ui.driveAsked=true;refreshDrive();
     try{var qs=new URLSearchParams(location.search),dv=qs.get('drive');if(dv){var M={ok:'Google Drive conectado!',denied:'Conexão cancelada.',err:'Não foi possível conectar o Drive. Tente de novo.',nosecret:'O Drive ainda não está configurado no servidor.'};toast(M[dv]||'');qs.delete('drive');history.replaceState(null,'',location.pathname+(qs.toString()?'?'+qs:'')+location.hash)}}catch(e){}}
@@ -4916,8 +4928,8 @@ document.addEventListener('click',function(e){
     window.CE_DRIVE.setVideos(fid0).then(function(r){if(r&&r.ok){ui.vidFiles=undefined;toast('Pronto: as fotos e os vídeos vão para “'+(r.name||'Vídeos da banda')+'”.');return window.CE_DRIVE.status()}throw r}).then(function(s){if(s)ui.drive=s;renderMediaPick();render()}).catch(function(){toast('O app não tem acesso a essa pasta. Crie uma pasta nova ou escolha a pasta pelo computador, em Configurações.')});return}
   if(act==='media-create'){toast('Criando a pasta…');window.CE_DRIVE.createVideos().then(function(r){if(r&&r.ok){ui.vidFiles=undefined;toast('Pasta de fotos e vídeos criada no seu Drive.');return window.CE_DRIVE.status()}if(r&&/invalid_grant/.test(String(r.error||''))){if(ui.drive)ui.drive.expired=true;toast('A conexão com o Google Drive expirou. Reconecte primeiro.');renderMediaPick();render();return null}throw 0}).then(function(s){if(s)ui.drive=s;renderMediaPick();render()}).catch(function(){toast('Não foi possível criar a pasta agora.')});return}
   if(act==='vid-all'){ui.vidAll=true;render();return}
-  if(act==='vid-watch'){var wf=t.dataset.fid,wn=t.dataset.name,wi=!!t.dataset.img;if(ui.watchLoad)return;ui.watchLoad=wf;render();
-    window.CE_DRIVE.streamUrl(wf).then(function(u){ui.watch={url:u,name:wn,img:wi};renderWatch()}).catch(function(){toast('Não foi possível abrir o vídeo. Tente pelo Drive.')}).then(function(){ui.watchLoad='';render()});return}
+  if(act==='vid-watch'){var wf=t.dataset.fid,wn=t.dataset.name,wi=!!t.dataset.img,wl=t.dataset.link||'';if(ui.watchLoad)return;ui.watchLoad=wf;render();
+    window.CE_DRIVE.streamUrl(wf).then(function(u){ui.watch={url:u,name:wn,img:wi,fid:wf,link:wl};renderWatch()}).catch(function(){toast('Não foi possível abrir o vídeo. Tente pelo Drive.')}).then(function(){ui.watchLoad='';render()});return}
   if(act==='yt-watch'){var ws=get(id),wy=ws&&ytVideoOf(ws);if(wy){if(ui.prevId||ui.prevLoad)stopPreview();ui.watch={yt:wy,name:ws.title||'Vídeo'};renderWatch()}return}
   if(act==='watch-close'){ui.watch=null;renderWatch();return}
   if(act==='vid-del'){var vf=t.dataset.fid;if(ui.armDel!==vf){ui.armDel=vf;render();return}

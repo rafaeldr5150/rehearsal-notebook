@@ -19,6 +19,9 @@ var I=lang==='en'?1:2;
 
 /* [português, inglês, espanhol] */
 var D=[
+['Abrir no Drive ↗','Open in Drive ↗','Abrir en Drive ↗'],
+['Com áudio gravado','With recorded audio','Con audio grabado'],
+['Com vídeo gravado','With recorded video','Con vídeo grabado'],
 ['Assistir','Watch','Ver'],
 ['Link do vídeo do YouTube','YouTube video link','Enlace del vídeo de YouTube'],
 ['▶ Ver vídeo','▶ Watch video','▶ Ver vídeo'],
