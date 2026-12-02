@@ -1761,6 +1761,20 @@ function saveBand(){
 
 /* ---------- metrônomo ---------- */
 function bpmTxt(v){return v>=300?'CESAR':String(v)}
+function metaPanelHTML(s){
+  if(!window.CE_META)return '';
+  var id=s.id,m=ui.meta&&ui.meta[id],h='<div class="row-actions no-fill"><button type="button" class="btn small primary" data-act="meta-find" data-id="'+id+'">'+(m&&m.busy?'Buscando…':'Buscar BPM e tom')+'</button></div>';
+  if(!m||m.busy)return h;
+  if(m.err)return h+'<p class="hint">'+(m.err==='notfound'?'Não encontrei BPM nem tom para esta música nas fontes abertas. Preencha de ouvido.':'Não consegui buscar agora. Tente de novo.')+'</p>';
+  var chips=function(k,list){return list.map(function(x){return '<button type="button" class="chip" data-act="meta-apply" data-id="'+id+'" data-k="'+k+'" data-v="'+esc(x.v)+'">'+esc(x.label)+'</button>'}).join('')};
+  var bl=[],seenb={};
+  (m.bpm||[]).forEach(function(x){var kx=x.v+x.src;if(seenb[kx])return;seenb[kx]=1;bl.push({v:x.v,label:x.v+' BPM · '+x.src});
+    if(x.v>=140&&!seenb['h'+x.v]){seenb['h'+x.v]=1;bl.push({v:Math.round(x.v/2),label:Math.round(x.v/2)+' BPM · metade de '+x.v})}
+    else if(x.v<=70&&!seenb['d'+x.v]){seenb['d'+x.v]=1;bl.push({v:x.v*2,label:(x.v*2)+' BPM · dobro de '+x.v})}});
+  var kl=[],seenk={};(m.key||[]).forEach(function(x){var kx=x.v+x.src;if(seenk[kx])return;seenk[kx]=1;kl.push({v:x.v,label:'Tom '+x.v+' · '+x.src+' '+x.conf+'%'})});
+  return h+'<div class="meta-res">'+(bl.length?'<div class="mt-lbl">BPM encontrados</div><div class="mt-chips">'+chips('bpm',bl)+'</div>':'')+(kl.length?'<div class="mt-lbl">Tons encontrados</div><div class="mt-chips">'+chips('key',kl)+'</div>':'')+
+    '<p class="hint">Toque em um valor para usar. Vêm de análise automática e de bancos abertos: o BPM pode estar em dobro ou na metade, e o tom pode estar errado. Confira de ouvido.</p></div>';
+}
 function origChg(s){var o=s.orig||{},r={};
   if(o.bpm!=null&&s.bpm!=null&&+o.bpm!==+s.bpm)r.bpm=o.bpm;
   if(o.bpm!=null&&!s.bpm)r.bpm=o.bpm;
@@ -3035,7 +3049,7 @@ function detailHTML(s){
       '<label class="f">Link do vídeo do YouTube<input type="text" value="'+esc(s.yt||'')+'" placeholder="https://www.youtube.com/watch?v=…" data-f="yt" data-id="'+id+'" data-fk="'+id+'yt"></label>'+
       '<label class="f">Link de referência (cifra, vídeo)<input type="text" value="'+esc(s.link||'')+'" placeholder="https://" data-f="link" data-id="'+id+'" data-fk="'+id+'link"></label>'+
       '<label class="f">Pasta ou link das faixas separadas<input type="text" value="'+esc(s.moises||'')+'" placeholder="https://" data-f="moises" data-id="'+id+'" data-fk="'+id+'moises"></label>'+
-    '</div>'+
+    '</div>'+metaPanelHTML(s)+
     (function(){var oc=origChg(s);if(oc.bpm==null&&!oc.key)return '';return '<p class="hint usr-note">Alterado pelo usuário. Original: '+[oc.bpm!=null?oc.bpm+' BPM':'',oc.key?'tom '+esc(oc.key):''].filter(Boolean).join(' e ')+'. <button type="button" class="btn small" data-act="orig-restore" data-id="'+id+'">Restaurar original</button></p>'})()+
     (s.metaAuto?'<p class="hint">BPM e tom preenchidos automaticamente com dados da internet'+(s.metaCheck?'. As fontes divergem para esta música, então confira de ouvido.':'.')+'</p>':'')+
     '<div class="block"><h3>Quem faz o quê <span class="faint">toque no status para avançar</span></h3>'+partRows+'</div>'+
@@ -4756,6 +4770,12 @@ document.addEventListener('click',function(e){
   if(act==='copy-invite'){var lk=location.origin+location.pathname+'?b='+encodeURIComponent(window.CE_BAND||'');var done=function(){toast('Link de convite copiado.')};try{navigator.clipboard.writeText(lk).then(done,function(){toast(lk)})}catch(err){toast(lk)}return}
   if(act==='bpmd'){met.delta=Math.max(-200,Math.min(200,met.delta+ +t.dataset.d));render();return}
   if(act==='bpm-reset'){met.delta=0;render();return}
+  if(act==='meta-find'){var ms=get(id);if(!ms||(ui.meta&&ui.meta[id]&&ui.meta[id].busy))return;ui.meta=ui.meta||{};ui.meta[id]={busy:true};render();
+    window.CE_META(ms.title,ms.artist).then(function(r){ui.meta[id]=r&&r.ok?{bpm:r.bpm||[],key:r.key||[]}:{err:(r&&r.error)||'x'}}).catch(function(){ui.meta[id]={err:'x'}}).then(function(){render()});return}
+  if(act==='meta-apply'){var ma=get(id),mk=t.dataset.k,mv=t.dataset.v;if(!ma)return;
+    if(mk==='bpm'){patch(id,{bpm:Math.round(+mv)},true);toast('BPM preenchido: '+Math.round(+mv)+'. Confira de ouvido.')}
+    else{patch(id,{key:mv},true);toast('Tom preenchido: '+mv+'. Confira de ouvido.')}
+    patch(id,{metaAuto:true,metaCheck:true},true);render();return}
   if(act==='orig-restore'){var so=get(id);if(so&&so.orig){var rf={};if(so.orig.bpm!=null)rf.bpm=so.orig.bpm;if(so.orig.key!=null)rf.key=so.orig.key;patch(id,rf,true);render();toast('Valores originais restaurados.')}return}
   if(act==='bpm-save'){var sb=get(id);if(sb&&sb.bpm){patch(id,{bpm:effBpm(sb)},true)}met.delta=0;render();toast('BPM da música atualizado.');return}
   if(act==='bcol'){bcol=+t.dataset.v;bcolUser=true;render();return}

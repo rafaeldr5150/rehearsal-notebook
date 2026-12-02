@@ -19,6 +19,12 @@ var I=lang==='en'?1:2;
 
 /* [português, inglês, espanhol] */
 var D=[
+['Buscar BPM e tom','Find BPM and key','Buscar BPM y tono'],
+['BPM encontrados','BPM found','BPM encontrados'],
+['Tons encontrados','Keys found','Tonos encontrados'],
+['Não encontrei BPM nem tom para esta música nas fontes abertas. Preencha de ouvido.','I could not find a BPM or key for this song in the open sources. Fill it in by ear.','No encontré BPM ni tono para esta canción en las fuentes abiertas. Rellénalo de oído.'],
+['Não consegui buscar agora. Tente de novo.','Could not search right now. Try again.','No pude buscar ahora. Inténtalo de nuevo.'],
+['Toque em um valor para usar. Vêm de análise automática e de bancos abertos: o BPM pode estar em dobro ou na metade, e o tom pode estar errado. Confira de ouvido.','Tap a value to use it. They come from automatic analysis and open databases: the BPM may be double or half, and the key may be wrong. Check by ear.','Toca un valor para usarlo. Vienen de análisis automático y bases abiertas: el BPM puede estar al doble o a la mitad, y el tono puede ser incorrecto. Compruébalo de oído.'],
 ['Este navegador não toca este vídeo direto, então estamos usando o player do Google Drive. Se ele pedir acesso, entre com a conta do Google que tem o Drive da banda.','This browser cannot play this video directly, so we are using the Google Drive player. If it asks for access, sign in with the Google account that has the band\'s Drive.','Este navegador no reproduce este vídeo directamente, así que usamos el reproductor de Google Drive. Si pide acceso, entra con la cuenta de Google que tiene el Drive de la banda.'],
 ['Abrir no Drive ↗','Open in Drive ↗','Abrir en Drive ↗'],
 ['Com áudio gravado','With recorded audio','Con audio grabado'],
@@ -905,6 +911,11 @@ function inst(x){var r=EX[x];return r?r[I]:x}
 
 /* frases com números, datas e nomes */
 var P=[
+[/^(\d+) BPM · metade de (\d+)$/,function(m){return m[1]+' BPM · '+(I===1?'half of ':'mitad de ')+m[2]}],
+[/^(\d+) BPM · dobro de (\d+)$/,function(m){return m[1]+' BPM · '+(I===1?'double of ':'doble de ')+m[2]}],
+[/^BPM preenchido: (\d+)\. Confira de ouvido\.$/,function(m){return I===1?'BPM filled in: '+m[1]+'. Check by ear.':'BPM rellenado: '+m[1]+'. Compruébalo de oído.'}],
+[/^Tom preenchido: (.+)\. Confira de ouvido\.$/,function(m){return I===1?'Key filled in: '+m[1]+'. Check by ear.':'Tono rellenado: '+m[1]+'. Compruébalo de oído.'}],
+[/^Tom ([A-G][#b]?m?) · (.+)$/,function(m){return (I===1?'Key ':'Tono ')+m[1]+' · '+m[2]}],
 [/^Salvo na música: (\d+) BPM, (.+)\.$/,function(m){return I===1?'Saved to the song: '+m[1]+' BPM, '+m[2]+'.':'Guardado en la canción: '+m[1]+' BPM, '+m[2]+'.'}],
 [/^Gravado por ([^·]+?)(?: · (.+))?$/,function(m){return (I===1?'Recorded by ':'Grabado por ')+m[1]+(m[2]?' · '+tr(m[2]):'')}],
 [/^Alterado pelo usuário\. Original: (.+)$/,function(m){var r=m[1].replace(' e tom ',I===1?' and key ':' y tono ').replace(/^tom /,I===1?'key ':'tono ').replace(/ BPM e /,' BPM and ');return I===1?'Changed by user. Original: '+r:'Cambiado por el usuario. Original: '+r}],
