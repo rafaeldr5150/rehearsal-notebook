@@ -3570,11 +3570,12 @@ function autoLoop(ts){
   }
   if(b&&stage){
     var line=b.getBoundingClientRect().top+b.clientHeight*0.33,pm=b.querySelectorAll('.pausemark');
+    if(b.scrollTop>2)auto.resumeKey='';
     for(var q=0;q<pm.length;q++){
       var key=stage.id+stage.kind+':'+q,r=pm[q].getBoundingClientRect();
       if(r.top>line+24){delete auto.done[key];continue}
       if(r.top<=line&&!auto.done[key]){
-        auto.done[key]=1;var sec=+pm[q].dataset.s;
+        auto.done[key]=1;auto.resumeKey=key;var sec=+pm[q].dataset.s;
         if(sec>0){auto.hold={until:Date.now()+sec*1000};auto.last=0;auto.raf=requestAnimationFrame(autoLoop);return}
         auto.on=false;auto.raf=0;toast('Pausa na rolagem. Toque em Rolar para continuar.');render();return;
       }
@@ -3594,10 +3595,16 @@ function autoLoop(ts){
 function setAuto(on){
   auto.on=on;auto.last=0;cancelAnimationFrame(auto.raf);auto.raf=0;
   var b=document.querySelector('.stage-body');auto.pos=b?b.scrollTop:0;auto.hold=null;
-  if(on&&b&&stage){ /* pausas que já ficaram para trás não disparam */
-    var ln=b.getBoundingClientRect().top+b.clientHeight*0.33,pms=b.querySelectorAll('.pausemark');
-    for(var z=0;z<pms.length;z++){var kk=stage.id+stage.kind+':'+z;if(pms[z].getBoundingClientRect().top<=ln)auto.done[kk]=1;else delete auto.done[kk]}
+  if(on&&b&&stage){ /* pausas já passadas não disparam de novo; no começo da letra, todas valem */
+    var top0=b.getBoundingClientRect().top,ln=top0+b.clientHeight*0.33,pms=b.querySelectorAll('.pausemark'),atStart=b.scrollTop<=2;
+    for(var z=0;z<pms.length;z++){
+      var kk=stage.id+stage.kind+':'+z,rt=pms[z].getBoundingClientRect().top;
+      if(atStart){if(kk!==auto.resumeKey)delete auto.done[kk]}
+      else if(rt<top0)auto.done[kk]=1;
+      else if(rt>ln+24)delete auto.done[kk];
+    }
   }
+
   var ws=stage&&get(stage.id);
   auto.waitUntil=(on&&ws&&ws.wait>0&&auto.pos<8)?Date.now()+ws.wait*1000:0;
   if(on&&stage)auto.raf=requestAnimationFrame(autoLoop);
