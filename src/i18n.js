@@ -19,6 +19,7 @@ var I=lang==='en'?1:2;
 
 /* [português, inglês, espanhol] */
 var D=[
+['Este navegador não toca este vídeo direto, então estamos usando o player do Google Drive. Se ele pedir acesso, entre com a conta do Google que tem o Drive da banda.','This browser cannot play this video directly, so we are using the Google Drive player. If it asks for access, sign in with the Google account that has the band\'s Drive.','Este navegador no reproduce este vídeo directamente, así que usamos el reproductor de Google Drive. Si pide acceso, entra con la cuenta de Google que tiene el Drive de la banda.'],
 ['Abrir no Drive ↗','Open in Drive ↗','Abrir en Drive ↗'],
 ['Com áudio gravado','With recorded audio','Con audio grabado'],
 ['Com vídeo gravado','With recorded video','Con vídeo grabado'],
